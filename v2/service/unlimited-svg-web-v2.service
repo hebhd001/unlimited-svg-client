@@ -1,0 +1,32 @@
+[Unit]
+Description=Unlimited-SVG 2.0.0 web UI (content-aware tiling, 0.0.0.0:9030)
+Documentation=file:/opt/unlimited-svg-v2/README.md
+After=network-online.target unlimited-svg-vllm.service
+Wants=network-online.target unlimited-svg-vllm.service
+
+[Service]
+Type=simple
+User=euler
+Group=euler
+WorkingDirectory=/opt/unlimited-svg-v2
+# 与 1.0.0 的 9040 并存；vLLM 仍是同一个（127.0.0.1:10000）
+Environment=PORT=9030
+Environment=VLLM_URL=http://127.0.0.1:10000
+Environment=PYTHONPATH=/opt/unlimited-svg-v2:/opt/unlimited-svg-vllm
+# 两边共用一张卡：2.0.0 先给 2 路，避免和 9040 抢队列
+Environment=TILE_WORKERS=2
+# L1 内容感知切点；设 SEG=0 即退回 1.0.0 行为（回滚开关）
+Environment=SEG=1
+Environment=SEG_WIN=0.18
+# L2 符号复用只记日志；L3 分流默认关（符号库还没建）
+Environment=SYM=1
+Environment=SHUNT=0
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+ExecStart=/opt/unlimited-svg-v2/service/run_web_v2.sh
+StandardOutput=append:/opt/unlimited-svg-v2/logs/v2.log
+StandardError=append:/opt/unlimited-svg-v2/logs/v2.log
+
+[Install]
+WantedBy=multi-user.target
