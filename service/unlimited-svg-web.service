@@ -1,0 +1,25 @@
+[Unit]
+Description=Unlimited-SVG web UI (0.0.0.0:9040)
+Documentation=file:/opt/unlimited-svg-vllm/start_web_vllm.sh
+After=network-online.target unlimited-svg-vllm.service
+# vLLM 起来要 2~4 分钟，网页先起也没关系（/health 会显示 vllm: down，起来了自然就通）
+Wants=network-online.target unlimited-svg-vllm.service
+
+[Service]
+Type=simple
+User=euler
+Group=euler
+WorkingDirectory=/opt/unlimited-svg-vllm
+Environment=PORT=9040
+Environment=VLLM_URL=http://127.0.0.1:10000
+# 与 vLLM 的 MAX_SEQS 对齐；发多了只会排队，还会撞首字超时
+Environment=TILE_WORKERS=4
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+ExecStart=/opt/unlimited-svg-vllm/run_web.sh
+StandardOutput=append:/opt/unlimited-svg-vllm/logs/web.log
+StandardError=append:/opt/unlimited-svg-vllm/logs/web.log
+
+[Install]
+WantedBy=multi-user.target

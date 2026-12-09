@@ -1,0 +1,31 @@
+[Unit]
+Description=Unlimited-SVG vLLM server (127.0.0.1:10000)
+Documentation=file:/opt/unlimited-svg-vllm/start_vllm.sh
+# WSL 里的 GPU 由 /usr/lib/wsl/lib 提供；distro 一启动就到 running，这里只等本地网络
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=euler
+Group=euler
+WorkingDirectory=/opt/unlimited-svg-vllm
+# 首次启动要编译 cudagraph，实测 2~4 分钟，给足时间别被 systemd 判超时
+TimeoutStartSec=900
+TimeoutStopSec=90
+# vLLM 会 fork EngineCore 子进程，停服务时整组收掉，否则显存不还（残留 3.7G）
+KillMode=mixed
+KillSignal=SIGTERM
+Restart=always
+RestartSec=15
+# 并发与 KV 池：4 路 × 16384 token ≈ 4.0 GiB，池子必须给到 5G，
+# 否则 2G 池只够 2.1 路，多出来的请求会被抢占重排（白算一遍）。
+# 小卡（16G）想更稳：MAX_SEQS=2 KV_MEM=3G，或 MAX_SEQS=1 KV_MEM=2G。
+Environment=MAX_SEQS=4
+Environment=KV_MEM=5G
+ExecStart=/opt/unlimited-svg-vllm/run_vllm.sh
+StandardOutput=append:/opt/unlimited-svg-vllm/logs/vllm.log
+StandardError=append:/opt/unlimited-svg-vllm/logs/vllm.log
+
+[Install]
+WantedBy=multi-user.target

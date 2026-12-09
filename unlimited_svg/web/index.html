@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图片转 SVG · vLLM</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>图片 <em>&rarr;</em> SVG</h1>
+      <p class="sub">图片转矢量 &middot; RTX 5090 &middot; vLLM 加速</p>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="app">生成</button>
+      <button class="tab" data-tab="api">API 接口</button>
+    </div>
+    <span class="badge">vLLM</span>
+  </header>
+
+  <div id="view-app">
+  <div class="grid">
+   <!-- 功能模块：温度/切块/放大/去噪/组合参数/生成按钮，独占整条 -->
+   <section class="card mod">
+    <h2>功能模块</h2>
+    <div class="ctrls">
+      <div class="temp">
+        <span>温度</span>
+        <input id="t" type="range" min="0" max="0.8" step="0.1" value="0">
+        <b id="tv">0</b>
+      </div>
+      <div class="temp">
+        <span>切块</span>
+        <select id="grid" style="flex:1;padding:6px 8px;border:1px solid var(--line);
+                border-radius:8px;background:#fff;font-size:13px;color:var(--fg)">
+          <option value="auto" selected>自动（每块 1024px）</option>
+          <option value="1024">每块 1024px</option>
+          <option value="768">每块 768px</option>
+          <option value="512">每块 512px</option>
+          <option value="256">每块 256px（最细，再小没有意义）</option>
+        </select>
+      </div>
+      <div class="temp">
+        <span>放大</span>
+        <select id="up" style="flex:1;padding:6px 8px;border:1px solid var(--line);
+                border-radius:8px;background:#fff;font-size:13px;color:var(--fg)">
+          <option value="1">1× &middot; 原始</option>
+          <option value="2" selected>2× &middot; 放大一倍（推荐）</option>
+          <option value="4">4× &middot; 块再 1/4</option>
+          <option value="8">8× &middot; 块再 1/8</option>
+        </select>
+      </div>
+      <div class="temp">
+        <span>去噪</span>
+        <label class="autoSw"><input type="checkbox" id="autoDn" checked>自动推荐</label>
+        <select id="dn" style="flex:1;padding:6px 8px;border:1px solid var(--line);
+                border-radius:8px;background:#fff;font-size:13px;color:var(--fg)">
+          <option value="auto" selected>自动 &middot; 按图判断</option>
+          <option value="6">保边 + NL-Means h=8</option>
+          <option value="7">轻量 &middot; 双边15 + NLM h=4</option>
+          <option value="5">NL-Means 强 &middot; h=8</option>
+          <option value="4">NL-Means 中 &middot; h=5</option>
+          <option value="3">NL-Means 轻 &middot; h=3（只压块噪）</option>
+          <option value="1">保边去噪 &middot; 温和</option>
+          <option value="2">保边去噪 &middot; 强</option>
+          <option value="0">关 &middot; 原图直送</option>
+          <option value="custom">自定义 &middot; 用下面参数</option>
+        </select>
+      </div>
+      </div>
+      <div class="rec" id="rectip">选图后先体检：干净的原图不降噪，脏的按噪点强度给参数</div>
+
+      <details class="dnbox" id="dnbox">
+        <summary><em>组合参数</em><span id="dnsum"></span></summary>
+        <div class="dnhint" id="dnhint" hidden>自动推荐开着，这些参数只是展示。
+          想自己调，把上面「自动推荐」的勾去掉，或在「去噪」里选<b>自定义</b>。</div>
+        <div class="dnline dnrow-bil">
+          <label class="sw" title="双边滤波：色块内部压平、边界基本不动，弱噪点用它">
+            <input type="checkbox" id="bilOn" checked>双边</label>
+          <span class="rg" title="d 邻域直径（奇数）。3~5 保细节；7~9 更狠，但会磨掉细线和小字">
+            <i>d</i>
+            <input id="bilD" type="range" min="1" max="15" step="2" value="5"><b id="bilDv">5</b></span>
+          <span class="rg" title="色域σ 颜色差多少还算同一块面。调大抹得更凶，边缘越容易糊">
+            <i>色域σ</i>
+            <input id="bilSC" type="range" min="1" max="150" value="25"><b id="bilSCv">25</b></span>
+          <span class="rg" title="空间σ 离得远的像素权重。调大接近高斯模糊，整片发软">
+            <i>空间σ</i>
+            <input id="bilSS" type="range" min="1" max="150" value="25"><b id="bilSSv">25</b></span>
+          <span class="rg ghost" aria-hidden="true"></span>
+        </div>
+        <div class="dnline dnrow-nlm">
+          <label class="sw" title="非局部均值：找相似小块做平均，专治颗粒噪和 JPEG 块噪">
+            <input type="checkbox" id="nlmOn" checked>NLM</label>
+          <span class="rg" title="h 总强度，最该先动的一个。线稿 4~8；发现线条发糊就往小调">
+            <i>h</i>
+            <input id="nlmH" type="range" min="1" max="40" value="8"><b id="nlmHv">8</b></span>
+          <span class="rg" title="h色 颜色维度的容差。彩色噪点多时加到 10~15">
+            <i>h色</i>
+            <input id="nlmHC" type="range" min="1" max="80" value="10"><b id="nlmHCv">10</b></span>
+          <span class="rg" title="模板 比较块边长（奇数）。7 够用，9 更稳但慢">
+            <i>模板</i>
+            <input id="nlmT" type="range" min="3" max="9" step="2" value="7"><b id="nlmTv">7</b></span>
+          <span class="rg" title="搜索 搜索范围（奇数）。21 够用，31 明显更慢">
+            <i>搜索</i>
+            <input id="nlmS" type="range" min="5" max="31" step="2" value="21"><b id="nlmSv">21</b></span>
+        </div>
+        <div class="dnline dnrow-order">
+          <span class="rg wide"
+                title="双边→NLM 先把块噪打散再抹平（JPEG 压缩图）；NLM→双边 先保边再轻平滑（本来就干净的图）">
+            <i>顺序</i>
+            <select id="order">
+              <option value="bn" selected>双边 → NL-Means</option>
+              <option value="nb">NL-Means → 双边</option>
+            </select>
+          </span>
+          <span class="tip" id="dntip">先打散块噪再抹平，适合 JPEG 压缩图</span>
+        </div>
+      </details>
+      <div class="bar">
+        <button id="go" disabled>开始生成</button>
+        <button id="dir" class="mini" style="padding:9px 14px">选文件夹批量…</button>
+        <button id="stop" class="mini" style="padding:9px 14px;display:none">停止</button>
+        <button id="new" style="display:none">换一张</button>
+        <span id="status">等待图片</span>
+      </div>
+      <div id="prog">
+        <div id="progtrack"><div id="progfill"></div></div>
+        <div id="progmeta"><span id="proglabel">准备中</span><span id="progpct">0%</span></div>
+      </div>
+   </section>
+
+   <!-- 原图块 / 结果块：工具条与标题同一行，两栏结构对称 → 图片框顶部对齐 -->
+   <div class="pair">
+    <section class="card">
+     <div class="pane-title">
+      <h2>原图块</h2>
+      <div class="vbar">
+        <button id="pvdn" class="mini" disabled title="原图 / 降噪后 左右对比">降噪对比</button>
+        <button id="pvrot" class="mini" disabled title="每次顺时针转 90°（旋转后再送去识别）">旋转 0°</button>
+        <button id="pvone" class="mini" disabled title="按 1 像素图 = 1 像素屏幕显示">1:1</button>
+        <button id="pvfit" class="mini" disabled title="缩放到刚好放得下">自适应</button>
+        <button id="pvfull" class="mini" disabled title="铺满浏览器窗口">全屏</button>
+        <button id="pseambtn" class="mini" disabled
+                title="在左图叠加实际切缝（红虚线）。和结果区那个「切缝」各自独立，互不影响">切缝</button>
+        <span id="pvhint">滚轮缩放 &middot; 拖动平移</span>
+      </div>
+     </div>
+      <div id="drop">
+        <div class="ico">+</div>
+        <p>点击选择，或把图片拖到这里</p>
+        <small>PNG / JPG / WEBP &middot; 选好后点「开始生成」</small>
+        <small class="kbdline">也可以直接 <kbd>Ctrl</kbd><b>+</b><kbd>V</kbd> 粘贴剪贴板里的图片</small>
+        <img id="preview" alt="">
+        <svg id="pseam" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <img id="pvdenoise" alt="">
+        <div id="pvspl"></div>
+        <div id="pvinfo"></div>
+        <div id="pvlegend"></div>
+        <div id="pvzoom" title="点击回到自适应比例">100%</div>
+        <button id="pvwfx" class="wfx" hidden>退出全屏 ✕</button>
+      </div>
+    </section>
+
+    <section class="card">
+     <div class="pane-title">
+      <h2>结果块</h2>
+      <div class="vbar">
+        <button id="dl" disabled>下载 .svg</button>
+        <button id="cmp" class="mini" style="padding:8px 14px" disabled>对比原图</button>
+        <button id="seam" class="mini" style="padding:8px 12px" disabled
+                title="实际运行时每块的裁剪边界（切缝）">切缝</button>
+        <button id="one" class="mini" style="padding:8px 12px" disabled>1:1</button>
+        <button id="fit" class="mini" style="padding:8px 12px" disabled>自适应</button>
+        <button id="full" class="mini" style="padding:8px 12px" disabled>全屏</button>
+        <span id="cmphint">拖动平移 &middot; 滚轮缩放</span>
+      </div>
+     </div>
+      <div id="result">
+        <span class="ph">结果会显示在这里</span>
+        <div id="vbox">
+          <div id="vstage">
+            <img id="vSvg" alt="SVG 结果">
+            <img id="vOrig" alt="原图">
+            <img id="vLive" alt="实时绘制">
+            <svg id="vseam" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <span class="cmptag l" id="vtagOrig">原图</span>
+        <span class="cmptag r" id="vtagSvg">SVG</span>
+        <div id="vline"></div>
+        <div id="vknob">
+          <svg viewBox="0 0 24 24"><path d="M9 6 4 12l5 6M15 6l5 6-5 6"/></svg>
+        </div>
+        <div id="vzoom">100%</div>
+        <div id="vLiveBadge"></div>
+        <button id="vwfx" class="wfx" hidden>退出全屏 ✕</button>
+      </div>
+    </section>
+   </div><!-- /pair -->
+  </div>
+
+  <details class="hist" id="hist">
+    <summary><em>历史</em><span id="histcnt">0 条</span>
+      <span class="sp">
+        <button class="mini" id="histall"
+                title="全部打包：每张结果旁边配一份同名原图（xxx_原图.png），可直接比对">打包下载</button>
+        <button class="mini" id="histclr">清空</button>
+      </span>
+    </summary>
+    <div class="histgrid" id="histgrid"></div>
+    <div class="empty" id="histempty">还没有记录，生成一张就会出现在这里</div>
+  </details>
+  </div><!-- /view-app -->
+
+  <div id="view-api" hidden>
+    <div class="doc">
+
+      <section class="card">
+        <h2>开放接口</h2>
+        <p class="lead">请求体直接放图片二进制，响应体就是 <code>image/svg+xml</code> 本体，不用解析 JSON——存成
+          <code>.svg</code> 就能用。已开 CORS（<code>*</code>），浏览器里也能直接调。</p>
+
+        <div class="epgrid">
+          <div class="ep">
+            <div class="epline"><span class="verb">POST</span><code>/api/auto</code>
+              <span class="tagx">全自动</span></div>
+            <p>默认放大 2× 再按每块 1024 视口切块（<code>up=2</code>，等效每块吃原图 512px），并逐图体检决定要不要降噪。给不想调参的调用方。</p>
+          </div>
+          <div class="ep">
+            <div class="epline"><span class="verb">POST</span><code>/api/gen</code>
+              <span class="tagx">指定参数</span></div>
+            <p>切块、温度、降噪都由 query 指定；什么都不传时等价于 auto。</p>
+          </div>
+          <div class="ep">
+            <div class="epline"><span class="verb">GET</span><code>/health</code>
+              <span class="tagx">自检</span></div>
+            <p>vLLM 是否在线，外加 <code>busy</code>（正在跑的任务）和 <code>inflight</code>
+              （在途推理请求条数）。两个都空才是真空闲——排查"没在跑 GPU 却 99%"先看它。</p>
+          </div>
+          <div class="ep">
+            <div class="epline"><span class="verb">POST</span><code>/cancel?id=…</code>
+              <span class="tagx">取消</span></div>
+            <p>掐断该任务的在途请求（不带 <code>id</code> 就是全部）。连接一断 vLLM 立刻 abort，
+              GPU 马上回落。前端关页 / 重跑都会自动调它。</p>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li><b>请求体</b>：图片字节（PNG / JPG / WEBP…）。建议带 <code>Content-Type: image/png</code>，不带也能按文件头识别。</li>
+          <li><b>大小</b>：单张上限 600MB。超大图请先缩到 4000px 左右，块数按面积平方增长。</li>
+          <li><b>同步返回</b>：调用会一直等到 SVG 出来。4090×3438（16 块）实测 20~50 秒（看内容复不复杂），
+              大图请把客户端超时设到 600 秒以上。</li>
+          <li><b>并行</b>：服务端 4 路并发切块（vLLM <code>--max-num-seqs 4</code>），块与块互不干扰，
+              同样内容的耗时约为串行的 1/2；单张图最多 600 块。</li>
+          <li><b>历史</b>：每次调用会在页面「历史」里留一条，响应头 <code>X-Svg-Id</code> 就是那条记录的 id。</li>
+          <li><b>防跑飞</b>：判据是"还有没有在吐字"，不是"跑了多久"。
+              首字前宽限 <code>TILE_PRE</code>（默认 90 秒，含排队等 GPU 的时间），
+              出字后连续 <code>TILE_STALL</code>（默认 20 秒）没有新 token 才算卡死；
+              写得慢就放行——密集图整图不切正常要 100~260 秒。
+              另有 <code>TILE_HARD</code>（默认 900 秒）兜底，防单块无限占卡。
+              退化复读（<code> 0 0 0 0…</code>）在流里一检出就掐断，不用等它喷满 30700 token。
+              卡住/退化的块不报错，自动对半重切或改切 2x2；
+              客户端断开 / 调 <code>/cancel</code> 也会立刻掐断。</li>
+          <li><b>边画边看</b>：推理走流式，服务端把已经收到的部分补成合法 SVG，
+              每约 2 秒推给前端盖在原图上（<code>/progress</code> 的 <code>live</code> 字段），
+              状态栏同时报"已生成 N 字符"。1x1 要跑几分钟时能看见它在长，不用干等。</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>参数</h2>
+        <table class="tbl">
+          <thead><tr><th>参数</th><th>适用</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>t</code></td><td>两个</td><td><code>0</code></td>
+              <td>温度 0~0.8。图标 / 图表 / CAD 用 <code>0</code>，几何最准；照片类调到 0.5~0.8 减少重复笔画。</td></tr>
+            <tr><td><code>tiles</code></td><td>gen</td><td>auto</td>
+              <td>切块方式：<code>auto</code> 每块约 1024 视口（默认 <code>up=2</code> 时等于吃原图 512px）；<code>1</code> 整图不切；
+                  <code>2x2</code> = 4 块；<code>4x4</code> = 16 块。单边上限 64。</td></tr>
+            <tr><td><code>up</code></td><td>gen</td><td><code>2</code></td>
+              <td>放大倍率 <code>1/2/4/8</code>：先整图放大 up 倍（核见 <code>upk</code>）再切块，
+                  输出画布也是 up 倍（1253×745 → 2× 是 2506×1490），块数按 up² 增长、上限 600。
+                  <b>默认 2×</b>：每块吃原图 512px、送进 1024 视口 1:1，最快也最清楚（1179×1125
+                  实测 2× 是 4 块 10.9s / 7644 token，1× 是 1 块 21.1s）。
+                  4× 起每块只剩 256/128 个原生像素，插值补不出信息，
+                  会局部丢块；8× 只对稀疏线图有意义。</td></tr>
+            <tr><td><code>dn</code></td><td>gen</td><td>auto</td>
+              <td><code>auto</code> 逐图体检后决定；<code>0</code> 关闭；<code>1~7</code> 见下方预设表。</td></tr>
+            <tr><td><code>bil</code></td><td>gen</td><td>—</td>
+              <td>自定义双边：<code>bil=d,色域σ,空间σ</code>，例 <code>bil=5,25,25</code>。</td></tr>
+            <tr><td><code>nlm</code></td><td>gen</td><td>—</td>
+              <td>自定义 NL-Means：<code>nlm=h,h色,模板窗,搜索窗</code>，例 <code>nlm=8,10,7,21</code>。</td></tr>
+            <tr><td><code>order</code></td><td>gen</td><td><code>bn</code></td>
+              <td>两种降噪串联顺序：<code>bn</code> 双边&rarr;NLM；<code>nb</code> NLM&rarr;双边。</td></tr>
+            <tr><td><code>crop</code></td><td>两个</td><td><code>1</code></td>
+              <td><code>1</code> 先裁掉四周白边再画；<code>0</code> 保留原白边和留白比例。</td></tr>
+            <tr><td><code>ov</code></td><td>两个</td><td><code>0.02</code></td>
+              <td>块间上下文重叠<b>比例</b>（0~0.2，相对每块的短边）。重叠只用于"让模型看见块外"，
+                  拼接时会按格子裁回去，不会画出两遍。比例的好处是缩放后模型看到的上下文占比恒定，
+                  代价是宽块的长边方向给得少；需要"至少 N 像素"就用 <code>ovp</code>。</td></tr>
+            <tr><td><code>ovp</code></td><td>两个</td><td>—</td>
+              <td>块间上下文重叠<b>像素数</b>（原生像素），给了就覆盖 <code>ov</code>。
+                  上限是块短边的 1/4——重叠每多 1px，块内容就少分到一点分辨率（总尺寸固定塞进 1024）。
+                  <code>ovp=0</code> 等于不重叠。</td></tr>
+            <tr><td><code>name</code></td><td>两个</td><td><code>api</code></td>
+              <td>写进历史记录的名字，建议带上自己的单号，方便回查。</td></tr>
+          </tbody>
+        </table>
+        <p class="note">传了 <code>bil</code> 或 <code>nlm</code> 就以自定义为准（<code>dn</code> 只作兜底）；两个都不传时按 <code>dn</code> 的预设走。
+          两个都想要、并且要调顺序，就用 <code>bil=…&amp;nlm=…&amp;order=bn</code>。</p>
+      </section>
+
+      <section class="card">
+        <h2>降噪预设</h2>
+        <table class="tbl">
+          <thead><tr><th>dn</th><th>做什么</th><th>适合</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td>不降噪</td><td>干净截图、软件导出的原图</td></tr>
+            <tr><td><code>1</code></td><td>双边 (5, 25, 25)</td><td>轻微噪点，要保边</td></tr>
+            <tr><td><code>2</code></td><td>双边 (7, 45, 45)</td><td>噪点明显但仍要保边</td></tr>
+            <tr><td><code>3</code></td><td>NL-Means (3, 4, 5, 15)</td><td>只压 JPEG 块噪</td></tr>
+            <tr><td><code>4</code></td><td>NL-Means (5, 6, 7, 21)</td><td>中等噪点</td></tr>
+            <tr><td><code>5</code></td><td>NL-Means (8, 10, 7, 21)</td><td>强降噪，细节会变软</td></tr>
+            <tr><td><code>6</code></td><td>双边 (5,25,25) &rarr; NLM (8,10,7,21)</td><td>扫描件 / JPEG 压缩图，默认推荐</td></tr>
+            <tr><td><code>7</code></td><td>轻量 双边 (5,15,15) &rarr; NLM (4,6,7,21)</td><td>干净图 / 大图，尽量少动细节</td></tr>
+          </tbody>
+        </table>
+        <p class="note"><code>dn=auto</code> 会先量噪点：干净的原图直接按 <code>0</code> 送模型，脏的按强度落到 1~7；
+          超过 800 万像素的图会跳过 NL-Means（太慢且收益低），宁可不滤也不糊。</p>
+      </section>
+
+      <section class="card">
+        <h2>响应</h2>
+        <p class="lead">成功返回 <code>200</code> + <code>Content-Type: image/svg+xml</code>，body 就是 SVG 文本。</p>
+        <table class="tbl">
+          <thead><tr><th>响应头</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><td><code>X-Svg-Grid</code></td><td>实际切块，例如 <code>4x4</code></td></tr>
+            <tr><td><code>X-Svg-Tokens</code></td><td>模型本次输出的 token 数</td></tr>
+            <tr><td><code>X-Svg-Sec</code></td><td>耗时（秒）</td></tr>
+            <tr><td><code>X-Svg-Stitch</code></td><td>接缝缝合补了几段线（0 = 没有断口要补）</td></tr>
+            <tr><td><code>X-Svg-Id</code></td><td>历史记录 id，可拼 <code>/history/&lt;id&gt;.svg</code> 复查</td></tr>
+          </tbody>
+        </table>
+        <p class="note">失败返回 JSON：<code>{"ok":false,"error":"…"}</code>，状态码 400（没收到图）/
+          413（超过上限）/ 502（模型侧出错）/ 500（其它）。跨域预检 <code>OPTIONS</code> 返回 204。
+          纯文本版说明：<code>GET /api</code>。</p>
+      </section>
+
+      <section class="card">
+        <h2>调用示例</h2>
+        <div class="codetag">curl</div>
+        <div class="code"><button class="cp">复制</button><pre>curl -X POST --data-binary @a.jpg \
+     "http://192.168.1.99:9040/api/auto" -o a.svg
+
+<span class="cm"># 指定块尺寸与降噪（cell=每块原生像素 1024/512/256）</span>
+curl -X POST --data-binary @a.jpg \
+     "http://192.168.1.99:9040/api/gen?cell=512&amp;t=0&amp;dn=6" -o a.svg</pre></div>
+
+        <div class="codetag">Python</div>
+        <div class="code"><button class="cp">复制</button><pre>import requests
+
+r = requests.post(
+    "http://192.168.1.99:9040/api/gen",
+    params={"cell": 512, "t": 0, "dn": 6},   <span class="cm"># cell=每块原生像素；dn="auto" / 0 / 1~7</span>
+    data=open("a.jpg", "rb").read(),
+    timeout=600,
+)
+r.raise_for_status()
+open("a.svg", "wb").write(r.content)            <span class="cm"># 响应体就是 SVG</span>
+print(r.headers["X-Svg-Grid"], r.headers["X-Svg-Sec"])</pre></div>
+
+        <div class="codetag">JavaScript（浏览器 / Node 18+）</div>
+        <div class="code"><button class="cp">复制</button><pre>const r = await fetch("http://192.168.1.99:9040/api/auto", {
+  method: "POST",
+  headers: { "Content-Type": file.type || "image/png" },
+  body: await file.arrayBuffer(),          <span class="cm">// file 来自 &lt;input type=file&gt;</span>
+});
+if (!r.ok) throw new Error((await r.json()).error);
+const svg = await r.text();                <span class="cm">// 直接是 &lt;svg&gt;…&lt;/svg&gt;</span>
+document.getElementById("out").innerHTML = svg;</pre></div>
+
+        <p class="note">示例里的 <code>192.168.1.99:9040</code> 换成你实际访问的地址（浏览器地址栏同款）即可。</p>
+      </section>
+
+    </div>
+  </div><!-- /view-api -->
+
+  <footer>
+    温度 <code>0</code> 适合图标 / 图表 / CAD（几何精确）；照片类调到 <code>0.5~0.8</code> 可减少重复笔画。<br>
+    默认先放大 <code>2×</code> 再切（<code>up=2</code>）：每块吃原图 512px、送进 1024 视口时缩放比 1:1，线条连续、文字笔画不断；合并后画布是原图 2 倍（SVG 是矢量，坐标精度跟着涨）。<code>up=1</code> 回到原始尺寸，<code>cell=512|256</code> 可切得更细。<br>
+    块数 = <code>ceil(宽/(cell/up)) &times; ceil(高/(cell/up))</code>；单块约 3 秒，5 万像素约 1500 块、80 分钟（后台跑，可刷新取回）。<br>
+    切块时每块四周多带 2% 上下文并用 clipPath 裁回，跨块长线不会在接缝处断开。<br>
+    开放接口：<code>POST /api/auto</code>（全自动）· <code>POST /api/gen?cell=512&amp;dn=6</code>（指定参数，<code>tiles=4x4</code> 老写法仍兼容），
+    请求体放图片二进制，直接返回 SVG。参数与示例见 <a href="#api" style="color:var(--accent)">API 接口</a> 页签。
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

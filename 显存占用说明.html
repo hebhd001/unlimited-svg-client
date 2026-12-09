@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20GB 显存去哪了 · Unlimited-SVG</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f6f5f1;--card:#fff;--fg:#1a1a1a;--muted:#6f6f68;--line:#e5e3db;
+    --blue:#1a5cff;--green:#0f9d58;--amber:#c47f00;--red:#d93025;
+    --w1:#2b6cb0;--w2:#3f9d8a;--w3:#8a7bd8;--w4:#c4a13a;--w5:#c46b4a;--w6:#7d8794;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0e0e0e;--card:#181818;--fg:#ededed;--muted:#9a9a94;--line:#2a2a2a;
+          --blue:#5b8bff;--green:#38d17b;--amber:#e0a100;--red:#ff6b5e}
+  }
+  body{background:var(--bg);color:var(--fg);font:15px/1.75 -apple-system,BlinkMacSystemFont,
+       "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  .page{max-width:980px;margin:0 auto;padding:48px 28px 80px}
+  header{margin-bottom:34px}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  h1{font-size:31px;line-height:1.3;letter-spacing:-.02em;margin-top:8px;font-weight:680}
+  h1 em{font-style:normal;color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;margin-top:10px}
+  h2{font-size:18px;margin:38px 0 6px;letter-spacing:-.01em}
+  h2 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+  h3{font-size:14px;margin:22px 0 4px}
+  p{margin-top:10px}
+  .muted{color:var(--muted)}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;
+       background:color-mix(in srgb,var(--fg) 7%,transparent);padding:1.5px 5px;border-radius:4px}
+  .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-top:22px}
+  @media (max-width:820px){.hero{grid-template-columns:1fr}}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .box h3{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .big{font-size:34px;font-weight:680;letter-spacing:-.02em;line-height:1.2}
+  .big small{font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;
+      border-bottom:1px dashed var(--line)}
+  .kv:last-child{border-bottom:0}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums}
+  .bar{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-top:6px;
+       border:1px solid var(--line)}
+  .bar i{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}
+  th,td{text-align:left;padding:9px 16px 9px 0;border-bottom:1px solid var(--line);
+        vertical-align:top}
+  td:last-child,th:last-child{padding-left:14px;padding-right:0}
+  th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+     font-weight:600;white-space:nowrap}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;
+       min-width:72px;padding-right:20px}
+  tr:last-child td{border-bottom:0}
+  .tbl-note{font-size:12px;color:var(--muted);margin-top:8px}
+  .callout{border-left:3px solid var(--blue);background:color-mix(in srgb,var(--blue) 6%,transparent);
+           padding:14px 16px;border-radius:0 10px 10px 0;margin-top:16px;font-size:14px}
+  .callout.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+  .callout.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 7%,transparent)}
+  .formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;
+           background:color-mix(in srgb,var(--fg) 4%,transparent);border:1px solid var(--line);
+           border-radius:10px;padding:12px 14px;margin-top:12px;line-height:2;overflow:auto}
+  .formula b{color:var(--blue)}
+  pre{background:#111318;color:#e7e9ee;border-radius:10px;padding:13px 15px;overflow:auto;
+      font:12.5px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;margin-top:12px}
+  pre .cm{color:#7c8798}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:820px){.cols{grid-template-columns:1fr}}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);
+         color:var(--muted);font-size:12px;line-height:1.9}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;
+       border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="kicker">Unlimited-SVG · 运行环境说明</div>
+  <h1>0.5B 的模型，为什么占掉 <em>20GB</em> 显存</h1>
+  <p class="sub">RTX 5090 Laptop 24GB · vLLM 0.11 · 数据取自 2026-12-05 启动日志里的 <code>gpu_worker.py</code> 实测行，不是估算。</p>
+</header>
+
+<div class="hero">
+  <div class="box">
+    <h3>显存账本（vLLM 自报）</h3>
+    <div class="big">19.1 <small>GiB 预算内占用</small></div>
+    <div class="bar" aria-hidden="true">
+      <i style="width:33.0%;background:var(--w1)"></i>
+      <i style="width:63.8%;background:var(--w2)"></i>
+      <i style="width:3.2%;background:var(--w3)"></i>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--w1)"></i>权重 6.31</span>
+      <span><i class="dot" style="background:var(--w2)"></i>KV 缓存 12.20</span>
+      <span><i class="dot" style="background:var(--w3)"></i>激活 + 图 0.62</span>
+    </div>
+    <div style="margin-top:14px">
+      <div class="kv"><span>权重 + 非 torch 常驻</span><b>6.31 GiB</b></div>
+      <div class="kv"><span>KV 缓存池（预分配）</span><b>12.20 GiB</b></div>
+      <div class="kv"><span>峰值激活</span><b>0.58 GiB</b></div>
+      <div class="kv"><span>CUDA Graph</span><b>0.04 GiB</b></div>
+      <div class="kv"><span>CUDA 上下文 / kernel workspace</span><b>≈ 1.2 GiB</b></div>
+      <div class="kv"><span>nvidia-smi 合计</span><b>20.4 GiB</b></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>一句话解释</h3>
+    <p style="margin-top:0">“0.5B” 说的是<strong>每个 token 激活多少参数</strong>，不是权重总量。
+      实际权重 <strong>3.34B（6.2 GiB）</strong>，这是一张 64 专家的 MoE 卡，其中 5GB 是那 64 份专家；
+      每算一个 token 只走 6 个专家，看起来就像 0.5B 的小模型。</p>
+    <p>而 20GB 里最大的那块 <strong>12.2GB 是 vLLM 预留的 KV 缓存</strong>——按 80% 显存预分配，
+      现在实际只用 0~2%。</p>
+    <div class="callout" style="margin-top:14px">
+      <strong>结论：</strong>20GB 不是模型吃掉了，是“权重 6.3 + 预留 KV 12.2 + 零碎 1.8”。
+      把 <code>gpu-memory-utilization</code> 从 0.8 调到 0.45，显存能降到 ~11.5GB，
+      单张生成速度完全不变。
+    </div>
+  </div>
+</div>
+
+<h2>一、权重为什么是 3.34B 而不是 0.5B<span>MoE 的“总参数 / 激活参数”两个口径</span></h2>
+<p>模型是 DeepSeek-OCR 视觉塔 + 小号 DeepSeek-V2 风格 MoE 的 SVG 微调版：12 层、hidden 1280、
+64 个路由专家、每 token 选 6 个。所以权重里绝大部分是<strong>存着但不常被用到</strong>的专家。</p>
+
+<table>
+  <thead><tr><th>模块</th><th class="n">参数量</th><th class="n">BF16 占用</th><th class="n">占比</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>MoE 路由专家 ×64</td><td class="n">2422.2 M</td><td class="n">4.84 GB</td><td class="n">72.6%</td>
+      <td>每层 64 个专家，每个 token 只用 6 个</td></tr>
+    <tr><td>视觉塔（CLIP-L 24 层 + SAM-B 12 层 + projector）</td><td class="n">401.4 M</td><td class="n">0.80 GB</td><td class="n">12.0%</td>
+      <td>只看图的那部分，每张图都要用</td></tr>
+    <tr><td>词表嵌入 + 输出头</td><td class="n">331.0 M</td><td class="n">0.66 GB</td><td class="n">9.9%</td>
+      <td>129280 × 1280 × 2 份（embed 与 lm_head 未共享）</td></tr>
+    <tr><td>注意力 q/k/v/o</td><td class="n">78.6 M</td><td class="n">0.16 GB</td><td class="n">2.4%</td>
+      <td>10 头 × 128 维，标准 MHA</td></tr>
+    <tr><td>MoE 共享专家</td><td class="n">75.7 M</td><td class="n">0.15 GB</td><td class="n">2.3%</td>
+      <td>每个 token 必走，兜底用</td></tr>
+    <tr><td>首层 dense FFN + LayerNorm</td><td class="n">27.2 M</td><td class="n">0.05 GB</td><td class="n">0.8%</td>
+      <td><code>first_k_dense_replace=1</code></td></tr>
+    <tr><td><strong>合计</strong></td><td class="n"><strong>3.336 B</strong></td><td class="n"><strong>6.67 GB = 6.21 GiB</strong></td><td class="n">100%</td>
+      <td>加上 buffer，vLLM 记 6.31 GiB</td></tr>
+  </tbody>
+</table>
+<p class="tbl-note">GiB（1024³）与 GB（1000³）混用会差 7%，本文表格用 GB 标原始字节，日志用 GiB。</p>
+
+<div class="callout ok">
+  <strong>激活参数 ≈ 0.41B（纯文本）/ ≈ 0.81B（含视觉塔）。</strong>
+  算法：注意力 78.6 + 共享专家 75.7 + dense FFN 27.2 + 路由专家 2422.2 × 6/64 = 227.1。
+  “0.5B” 这个说法就是从这里来的——它描述的是<strong>算力</strong>，不是<strong>占用</strong>。
+</div>
+
+<h2>二、12.2GB 的 KV 缓存<span>vLLM 拿 80% 显存预分配，跟实际用量无关</span></h2>
+<p>启动参数是 <code>--gpu-memory-utilization 0.8</code>，vLLM 的做法是：先把权重、激活、CUDA Graph 扣掉，
+剩下的显存<strong>全部一次性拿来做 KV 缓存池</strong>，不是按需增长。</p>
+
+<div class="formula">
+  可用显存 22.48 GiB × 0.8 预算 = 19.09 GiB<br>
+  19.09 − 权重 6.31 − 激活 0.58 − 图 0.04 = <b>12.2 GiB → 全部划给 KV 缓存</b>
+</div>
+
+<h3>每个 token 的 KV 有多大</h3>
+<div class="formula">
+  12 层 × 2（K 和 V）× 10 个 KV 头 × 128 维 × 2 字节 = <b>61 440 B ≈ 60 KiB / token</b><br>
+  一条 32 768 token 的满长度请求 = 60 KiB × 32 768 ≈ <b>1.83 GiB</b><br>
+  12.2 GiB ÷ 60 KiB ≈ <b>21.3 万 token</b> 的容量
+</div>
+
+<p>但服务是 <code>--max-num-seqs 1</code>，同一时刻只跑一条请求，最多也就用到 1.83 GiB。
+换句话说，<strong>池子里 90% 以上永远空着</strong>——日志里的 <code>GPU KV cache usage: 0.0~2.2%</code> 就是这个意思：
+一张 1253×745 的截图约 1024 个视觉 token 加 3k 输出，只占 0.23 GiB。</p>
+
+<div class="callout warn">
+  <strong>注意区分“预留”和“在用”。</strong> nvidia-smi 显示 20.4GB 是<em>进程已向驱动申请的额度</em>，
+  任务管理器 / 别的程序看到的就是“被占满”。真正干活时读写的那 12.2GB 里大部分是空的。
+</div>
+
+<h2>三、剩下 1.2GB：CUDA 上下文与 kernel workspace</h2>
+<p>vLLM 日志的 19.09 GiB 预算之外，nvidia-smi 还会多出约 1.2 GiB，这部分不归 PyTorch 记账：</p>
+<table>
+  <thead><tr><th>项目</th><th class="n">量级</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>CUDA context</td><td class="n">300~500 MB</td><td>每个进程加载驱动、初始化 CUDA 都要一份，WSL2 下偏大</td></tr>
+    <tr><td>cuBLAS / cuDNN / FlashInfer workspace</td><td class="n">400~700 MB</td><td>矩阵乘、注意力 kernel 的临时缓冲，首次调用时按需分配后不归还</td></tr>
+    <tr><td>NCCL / 通信缓冲</td><td class="n">~100 MB</td><td>单卡也用得到，vLLM 默认初始化</td></tr>
+    <tr><td>显存碎片</td><td class="n">不定</td><td>反复 32k 长请求后 PyTorch 缓存块会碎，需要重启才回收</td></tr>
+  </tbody>
+</table>
+
+<h2>四、想把显存降下来，怎么改</h2>
+<p>关键前提：<strong>单请求最长 32 768 token，只值 1.83 GiB KV；并发又锁死在 1</strong>，
+所以 12.2 GiB 的池子有 10GB 是纯浪费。两种改法：</p>
+
+<div class="cols">
+  <div class="box">
+    <h3>方案 A · 按比例收（简单）</h3>
+    <pre>--gpu-memory-utilization <b>0.45</b>
+
+<span class="cm"># 预算 10.7 GiB</span>
+<span class="cm"># 权重 6.31 + 激活 0.58 + 图 0.04</span>
+<span class="cm"># → KV 池 ≈ 3.8 GiB（够两条满长度）</span>
+<span class="cm"># nvidia-smi 约 11.5 GB</span></pre>
+  </div>
+  <div class="box">
+    <h3>方案 B · 直接点名（精确）</h3>
+    <pre>--kv-cache-memory <b>3GiB</b>
+
+<span class="cm"># 其它照旧，池子固定 3 GiB</span>
+<span class="cm"># 单条 32k 只占 1.83 GiB，仍有余量</span>
+<span class="cm"># 日志会提示实际可用 token 数</span></pre>
+  </div>
+</div>
+
+<table>
+  <thead><tr><th>配置</th><th class="n">权重</th><th class="n">KV 池</th><th class="n">nvidia-smi</th><th>32k 单请求</th><th>生成速度</th></tr></thead>
+  <tbody>
+    <tr><td>现在 <code>util 0.8</code></td><td class="n">6.31</td><td class="n">12.20</td><td class="n">≈ 20.4 GB</td><td>够</td><td>基准</td></tr>
+    <tr><td><code>util 0.45</code></td><td class="n">6.31</td><td class="n">≈ 3.8</td><td class="n">≈ 11.5 GB</td><td>够（1.83）</td><td><strong>不变</strong></td></tr>
+    <tr><td><code>kv 3GiB</code></td><td class="n">6.31</td><td class="n">3.0</td><td class="n">≈ 10.9 GB</td><td>够（1.83）</td><td><strong>不变</strong></td></tr>
+    <tr><td><code>util 0.35</code></td><td class="n">6.31</td><td class="n">≈ 1.0</td><td class="n">≈ 8.9 GB</td><td><span style="color:var(--red)">不够</span>，会被拒</td><td>—</td></tr>
+  </tbody>
+</table>
+<p class="tbl-note">下限大约是权重 6.31 + 激活 0.58 + 图 0.04 + 上下文 1.2 ≈ 8.2 GiB；
+KV 至少要能装下一条满长度请求（1.83 GiB），所以 <strong>9.5~10 GiB 是安全底线</strong>。</p>
+
+<div class="callout">
+  <strong>为什么单请求变慢不了：</strong>decode 阶段是逐 token 生成，显存带宽被权重读占满，
+  KV 池大小只影响“能同时容纳多少条请求”，不影响单条的速度。当前 <code>max-num-seqs=1</code>，
+  收小 KV 池对吞吐零影响。
+</div>
+
+<h2>五、还能再省吗</h2>
+<table>
+  <thead><tr><th>手段</th><th class="n">可省</th><th>代价</th></tr></thead>
+  <tbody>
+    <tr><td>把 KV 池收到 3 GiB</td><td class="n">≈ 9 GB</td><td>无（并发仍是 1）</td></tr>
+    <tr><td>FP8 量化权重</td><td class="n">≈ 3 GB</td><td>要重做量化并复核线稿/文字质量，风险高，暂不建议</td></tr>
+    <tr><td>只保留文本 + 视觉塔、裁掉未用专家</td><td class="n">不省</td><td>MoE 专家在推理时仍会按路由加载，物理上删不掉</td></tr>
+    <tr><td>CPU offload 部分专家</td><td class="n">≈ 2~4 GB</td><td>每 token 走 PCIe，生成速度掉一个量级，不划算</td></tr>
+  </tbody>
+</table>
+
+<h2>六、空闲时“显存 20GB、GPU 99%”怎么分开看<span>一个正常，一个是脏进程</span></h2>
+<p>
+  这两个现象常被当成一回事，其实完全无关。2026-12-05 17:00 实测：<code>memory-usage 20312MiB / GPU-Util 99% / 125W</code>，
+  但当时页面上没有任何任务在跑。分开看就清楚了：
+</p>
+<table>
+  <thead><tr><th>现象</th><th>数值</th><th>性质</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>显存 <code>20312 MiB</code></td>
+      <td class="n">82%</td>
+      <td><b>正常</b>。vLLM 启动时按 <code>gpu-memory-utilization 0.8</code> 预分配（权重 6.7GB + KV 池 12.2GB + CUDA 上下文），
+        这部分是“占位”，不随有没有请求变化。只要进程活着就一直是二十来 G。</td>
+    </tr>
+    <tr>
+      <td>GPU 利用率 <code>99%</code> + 功耗 <code>125W</code></td>
+      <td class="n">—</td>
+      <td><b>不正常</b>。空闲应该是 <code>0% / 8W</code>。99% 且功耗顶到上限，说明真的有一处在做矩阵乘。</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>当时 <code>nvidia-smi</code> 只有一个 <code>python3.11</code> 进程（vLLM 本体），看着像“它自己空转”。查日志才对上账：</p>
+<pre><span class="cm"># 引擎侧：一直有 1 条请求在跑，吞吐稳定在 80~100 token/s，KV 占用一路涨</span>
+Engine 000: Avg generation throughput: 85.8 tokens/s, Running: <b>1 reqs</b>, GPU KV cache usage: 12.9%
+
+<span class="cm"># web 侧：最后一次请求是 16:52 的一次 1x1 生成，之后再没有"合并完成"</span>
+[web] 1066x599 (0.6MP) 切 1x1，temp=0.0
+<span class="cm"># 而浏览器在 16:58 就刷新了页面（GET / ），那条 fetch 早断了</span></pre>
+
+<p>
+  原因：<b>模型退化进了坐标死循环</b>，一块图本该 3~5 秒吐完，它开始无限重复坐标，一路吐到
+  <code>max_tokens=30700</code> 才会停。按 100 token/s 算就是<b>整整五分钟</b>满血 GPU。
+  浏览器那边早就刷新走了，服务端线程却还在读响应——这就成了“没人要的孤儿请求”。
+</p>
+
+<h2>七、怎么确认和止损<span>/health、/debug、/cancel</span></h2>
+<pre><span class="cm"># 1) 先看服务端认不认为自己闲：busy 和 inflight 都空才是真空闲</span>
+curl -s http://127.0.0.1:9040/health
+{"ok":true,"vllm":"up","busy":{},"inflight":0}
+
+<span class="cm"># 2) 看引擎侧真实在跑几条（这是 GPU 真正在干什么的唯一口径）</span>
+curl -s http://127.0.0.1:10000/metrics | grep num_requests_running
+vllm:num_requests_running{engine="0"} 0.0
+
+<span class="cm"># 3) 两边对不上、线程卡住时，直接看线程栈（不用装 py-spy）</span>
+curl -s http://127.0.0.1:9040/debug
+
+<span class="cm"># 4) 掐掉：不带 id 就是全部，连接一断 vLLM 立刻 abort</span>
+curl -s -X POST "http://127.0.0.1:9040/cancel?id=xxx"</pre>
+
+<p>为了不再出现“关页后还在烧卡”，服务端补了三道闸：</p>
+<ul>
+  <li><b>前端取消</b>：关标签页 / 刷新 / 换图重跑 / 点“停”，都会 <code>sendBeacon('/cancel?id=…')</code>；
+    后台大图任务（≥6 块）除外——那种本来就设计成关页继续算、刷新后凭 id 取回。</li>
+  <li><b>单块超时</b>：默认 60 秒（<code>TILE_TIMEOUT</code> 环境变量，0 关闭）；整图不切（1x1）时 40 秒（<code>SINGLE_TIMEOUT</code>），超时不报错、自动改切 2x2 重跑。看门狗发现某块超时就
+    <code>shutdown(SHUT_RDWR)</code> 掐断连接，再把这块对半重切——比让模型吐完 30700 token 划算得多。</li>
+  <li><b>为什么要自己建连接</b>：vLLM 的 <code>/v1/chat/completions</code> 是非流式，响应头要等整段生成结束才发，
+    用 <code>urlopen</code> 会一直卡在 <code>getresponse()</code>，那时连接还没法登记，取消也就掐不到。
+    改成 <code>http.client</code> 先建连、登记、再发请求，才能从别的线程把它掐死。</li>
+</ul>
+
+<h2>八、复现这些数字</h2>
+<pre><span class="cm"># 1) 看 vLLM 自己算的账（最关键的一行）</span>
+grep "Actual usage is" logs/vllm.log | tail -1
+
+<span class="cm"># 2) 看显存实时占用</span>
+/usr/lib/wsl/lib/nvidia-smi --query-gpu=memory.total,memory.used --format=csv
+
+<span class="cm"># 3) 看 KV 池实际用了多少（0~2% 说明池子基本空着）</span>
+grep "GPU KV cache usage" logs/vllm.log | tail -3
+
+<span class="cm"># 4) 改配置后重启</span>
+bash start_vllm.sh restart</pre>
+
+<footer>
+  数据来源：<code>/opt/unlimited-svg-vllm/logs/vllm.log</code> 中 <code>gpu_worker.py:1066</code> 的启动统计、
+  <code>logs/vllm.log</code> 的运行期 KV 用量、<code>model-00001-of-000001.safetensors</code> 头部的张量表，
+  以及 <code>nvidia-smi</code> 实时值（2026-12-05 15:30）。<br>
+  参数构成按 safetensors 张量名归类，逐张累加 shape 乘积，未做估算。
+</footer>
+
+</div>
+</body>
+</html>

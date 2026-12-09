@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>大模型路线 · 保边 + NL-Means h=8 · Unlimited-SVG</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--fg:#1f2328;--dim:#6b7280;
+        --ok:#1a7f37;--bad:#c0262d;--warn:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 30px 60px;background:var(--bg);color:var(--fg);
+       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  h1{font-size:20px;margin:0 0 6px}
+  .sub{color:var(--dim);margin:0 0 22px;font-size:13px}
+  .sub code{background:#eef1f4;padding:1px 5px;border-radius:4px}
+  .group{margin:0 0 30px}
+  .group h2{font-size:15px;margin:0 0 10px;font-weight:600}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+        overflow:hidden;display:flex;flex-direction:column}
+  .card header{padding:11px 14px 9px;border-bottom:1px solid var(--line)}
+  .card h3{font-size:13px;margin:0 0 3px;font-weight:600}
+  .card .stat{font-size:12px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+  .card .stat b{color:var(--fg)}
+  .card .body{background:#fff;padding:10px;flex:1;display:flex;align-items:center;justify-content:center;min-height:220px}
+  .card img{max-width:100%;max-height:520px;display:block;cursor:zoom-in}
+  .card.best{border-color:#9bd0a6;box-shadow:0 0 0 1px #9bd0a6 inset}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;
+       margin-left:6px;vertical-align:1px}
+  .tag.good{background:#e8f5ec;color:var(--ok)}
+  .tag.ref{background:#eef1f4;color:var(--dim)}
+  .note{margin-top:10px;background:var(--card);border:1px solid var(--line);
+        border-radius:12px;padding:16px 18px;font-size:13px}
+  .note h3{margin:0 0 8px;font-size:14px}
+  .note ul{margin:6px 0 0;padding-left:20px}
+  .note li{margin:5px 0}
+  #zoom{position:fixed;inset:0;background:rgba(20,22,25,.92);display:none;
+        align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+  #zoom img{max-width:96vw;max-height:94vh;background:#fff}
+</style>
+</head>
+<body>
+<h1>大模型路线 · 保边 + NL-Means h=8（档位 6）</h1>
+<p class="sub">
+  预处理固定为 <code>bilateral(5,25,25)</code> → <code>fastNlMeans h=8 / hColor=10</code>，
+  整图 1×1 送模型，<code>temp=0</code>，不再切块。三张图一次通过，网页默认档位已改成 6。
+</p>
+
+<div class="group">
+  <h2>① test2.jpg · 540×389 · 6 个标签（档位 6 与轻量档 7 对照）</h2>
+  <div class="pair" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="card">
+      <header><h3>原图<span class="tag ref">对照</span></h3>
+        <div class="stat">540×389 · JPG 19KB · 块噪重、字边锯齿</div></header>
+      <div class="body"><img src="_stage/orig_test2.png" alt="原图"></div>
+    </div>
+    <div class="card best">
+      <header><h3>档位 6 · 双边25 → NLM h=8<span class="tag good">6/6 全中</span></h3>
+        <div class="stat">10.0s · <b>2884</b> tok · 8.1KB · 未截断</div></header>
+      <div class="body"><img src="_stage/test2_dn6.full.png" alt="结果"></div>
+    </div>
+    <div class="card">
+      <header><h3>档位 7 · 双边15 → NLM h=4<span class="tag bad">4/6</span></h3>
+        <div class="stat">12.7s · <b>3656</b> tok · 9.8KB · 未截断</div></header>
+      <div class="body"><img src="_stage/test2_dn7.full.png" alt="结果"></div>
+    </div>
+  </div>
+  <p class="sub" style="margin:10px 0 0">
+    轻量档线条更利落、画面更"手绘感"，但模型把 <b>扰流板</b> 写成"挑流板"、
+    <b>前缘缝翼</b> 写成"前缘翼梁" —— 更干净 ≠ 更准，模型对输入落点极敏感。
+  </p>
+</div>
+
+<div class="group">
+  <h2>② 0.png · 1080×1599 · 两架飞机 / 23 个标签</h2>
+  <div class="pair">
+    <div class="card">
+      <header><h3>原图<span class="tag ref">对照</span></h3>
+        <div class="stat">1080×1599 · PNG · 竖版长图</div></header>
+      <div class="body"><img src="_stage/orig_0.png" alt="原图"></div>
+    </div>
+    <div class="card best">
+      <header><h3>档位 6<span class="tag good">文字全在</span></h3>
+        <div class="stat">26.0s · <b>6853</b> tok · 19.0KB · 未截断</div></header>
+      <div class="body"><img src="_stage/0_p6.full.png" alt="结果"></div>
+    </div>
+  </div>
+</div>
+
+<div class="group">
+  <h2>③ plane.png · 1066×599 · 彩色版</h2>
+  <div class="pair">
+    <div class="card">
+      <header><h3>原图<span class="tag ref">对照</span></h3>
+        <div class="stat">1066×599 · PNG · 带底色和渐变</div></header>
+      <div class="body"><img src="_stage/orig_plane.png" alt="原图"></div>
+    </div>
+    <div class="card best">
+      <header><h3>档位 6<span class="tag good">配色保留</span></h3>
+        <div class="stat">13.7s · <b>4161</b> tok · 11.4KB · 未截断</div></header>
+      <div class="body"><img src="_stage/plane_pl6.full.png" alt="结果"></div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <h3>为什么是「双边 + NLM」而不是单独用其中一个</h3>
+  <ul>
+    <li><b>单独双边会翻车</b>：0.png 上 bilateral(5,25,25) 直接让模型陷入坐标死循环，烧满 30700 token，
+        输出 60KB 重复笔画、一个字没写。所以它不能单独当预处理。</li>
+    <li><b>单独 NLM h=8 偏软</b>：块噪抹平了，但字边和细线也跟着钝，plane.png 上标签数从 15 掉到 14。</li>
+    <li><b>串联互补</b>：双边先把 JPEG 块噪打散（保住边），NLM 再把散掉的颗粒抹平（保住细线），
+        模型拿到的是"干净但结构还在"的图，三张全过、无截断。</li>
+    <li><b>新增档位 7（轻量）</b>：双边 σr=15 + NLM h=4。画面更利落，但 test2 上掉到 4/6
+        （把"扰流板"写成"挑流板"、"前缘缝翼"写成"前缘翼梁"）。适合本身干净、尺寸大的图，
+        文字仍需人工过一眼。</li>
+    <li><b>固定 1024×1024 视框</b>：模型输出恒定正方形。竖长图（0.png）会被重新排版得更紧凑，
+        单个元素不变形，但整体布局和原图不是一一对应——这是模型本身的限制，不是预处理的事。</li>
+  </ul>
+</div>
+
+<div id="zoom"><img alt=""></div>
+<script>
+  const z = document.getElementById('zoom'), zi = z.querySelector('img');
+  document.querySelectorAll('.card img').forEach(img => img.onclick = () => {
+    zi.src = img.src; z.style.display = 'flex';
+  });
+  z.onclick = () => z.style.display = 'none';
+</script>
+</body>
+</html>

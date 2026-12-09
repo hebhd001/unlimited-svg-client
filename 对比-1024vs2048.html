@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>输入尺寸对比：2048 vs 1024</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --ink:#1c1f23; --dim:#6b7280;
+    --good:#0f7b3e; --goodbg:#e8f5ec; --bad:#b3261e; --badbg:#fdeceb; --warn:#8a6d1f; --warnbg:#fdf5e2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 24px 60px;background:var(--bg);color:var(--ink);
+       font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1580px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 6px;font-weight:650}
+  .sub{color:var(--dim);font-size:13.5px;margin-bottom:26px}
+  .group{background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:18px 18px 20px;margin-bottom:22px}
+  .group h2{font-size:16px;margin:0 0 14px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .group h2 span.size{font-weight:400;color:var(--dim);font-size:13px}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:1100px){.row{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbfcfd;
+        display:flex;flex-direction:column}
+  .card.hi{border-color:#c9d4e3;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card header{padding:10px 12px 9px;border-bottom:1px solid var(--line);background:#fff}
+  .card h3{margin:0 0 4px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:1.5px 7px;border-radius:20px;font-weight:600;white-space:nowrap}
+  .tag.ref{background:#eef1f5;color:#4b5563}
+  .tag.good{background:var(--goodbg);color:var(--good)}
+  .tag.bad{background:var(--badbg);color:var(--bad)}
+  .tag.warn{background:var(--warnbg);color:var(--warn)}
+  .stat{font-size:12px;color:var(--dim);line-height:1.5}
+  .stat b{color:var(--ink);font-weight:600}
+  .stat .r{color:var(--bad);font-weight:600}
+  .stat .g{color:var(--good);font-weight:600}
+  .body{padding:10px;flex:1;display:flex;align-items:center;justify-content:center;
+        background:repeating-conic-gradient(#fff 0 25%,#f2f4f6 0 50%) 0 0/16px 16px}
+  .body img{max-width:100%;max-height:420px;width:auto;height:auto;display:block;
+            border:1px solid #e8ebef;background:#fff;cursor:zoom-in}
+  .body img.tall{max-height:520px}
+  .note{margin-top:16px;padding:14px 16px;background:#fff;border:1px solid var(--line);
+        border-radius:12px;font-size:13.5px;color:#374151}
+  .note b{color:var(--ink)}
+  .note ul{margin:8px 0 0;padding-left:20px}
+  .note li{margin:5px 0}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}
+  .kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi span{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+  .kpi strong{font-size:18px;font-weight:650}
+  .kpi .red{color:var(--bad)}
+  #lb{position:fixed;inset:0;background:rgba(15,18,22,.88);display:none;z-index:99;
+      align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+  #lb img{max-width:96vw;max-height:94vh;background:#fff}
+  #lb.on{display:flex}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>输入尺寸对比：pad 2048（旧） vs pad 1024（新）</h1>
+  <div class="sub">相同的图、相同的参数（t=0，dn=6 双边→NLM h=8，不切块）。只改我们送模型前补白的画布尺寸。</div>
+
+  <div class="kpi">
+    <div><span>test2.jpg</span><strong>2048 赢不了也输不了</strong>（都 6/6，1024 细节更足）</div>
+    <div><span>0.png 竖长图</span><strong class="red">1024 截断</strong>（下半架飞机没了）</div>
+    <div><span>plane.png 彩色图</span><strong class="red">1024 截断</strong>（标签框全空）</div>
+  </div>
+
+  <div class="group">
+    <h2>① test2.jpg <span class="size">540×389 · JPG 块噪重 · 6 个标签</span></h2>
+    <div class="row">
+      <div class="card">
+        <header><h3>原图<span class="tag ref">对照</span></h3>
+          <div class="stat">540×389 · 19KB · 字高 10~12px</div></header>
+        <div class="body"><img src="_stage/orig_test2.png" alt="原图"></div>
+      </div>
+      <div class="card">
+        <header><h3>pad 2048<span class="tag good">6/6</span></h3>
+          <div class="stat">10.0s · <b>2884</b> tok · 8.1KB · <span class="g">未截断</span></div></header>
+        <div class="body"><img src="_stage/test2_dn6.full.png" alt="2048"></div>
+      </div>
+      <div class="card hi">
+        <header><h3>pad 1024<span class="tag good">6/6</span></h3>
+          <div class="stat">约 12s · <b>3658</b> tok · 10.6KB · <span class="g">未截断</span></div></header>
+        <div class="body"><img src="_stage/test2_s1024.full.png" alt="1024"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>② 0.png <span class="size">1080×1599 · 竖长图 · 两架飞机 · 23 个标签</span></h2>
+    <div class="row">
+      <div class="card">
+        <header><h3>原图<span class="tag ref">对照</span></h3>
+          <div class="stat">1080×1599 · 上下两架飞机</div></header>
+        <div class="body"><img class="tall" src="_stage/orig_0.png" alt="原图"></div>
+      </div>
+      <div class="card">
+        <header><h3>pad 2048<span class="tag good">完整</span></h3>
+          <div class="stat">26.0s · <b>6853</b> tok · 19.0KB · <span class="g">两架都在</span></div></header>
+        <div class="body"><img class="tall" src="_stage/0_p6.full.png" alt="2048"></div>
+      </div>
+      <div class="card">
+        <header><h3>pad 1024<span class="tag bad">截断</span></h3>
+          <div class="stat">272.9s · <b class="r">30700</b> tok 上限 · 31.3KB</div></header>
+        <div class="body"><img class="tall" src="_stage/0_s1024.full.png" alt="1024"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>③ plane.png <span class="size">1066×599 · 彩色图 · 15 个标签</span></h2>
+    <div class="row">
+      <div class="card">
+        <header><h3>原图<span class="tag ref">对照</span></h3>
+          <div class="stat">1066×599 · 彩色结构图</div></header>
+        <div class="body"><img src="_stage/orig_plane.png" alt="原图"></div>
+      </div>
+      <div class="card">
+        <header><h3>pad 2048<span class="tag good">15/15</span></h3>
+          <div class="stat">13.7s · <b>4161</b> tok · 11.4KB · <span class="g">标签齐全</span></div></header>
+        <div class="body"><img src="_stage/plane_pl6.full.png" alt="2048"></div>
+      </div>
+      <div class="card">
+        <header><h3>pad 1024<span class="tag bad">截断</span></h3>
+          <div class="stat">279.5s · <b class="r">30700</b> tok 上限 · 58.3KB</div></header>
+        <div class="body"><img src="_stage/plane_s1024.full.png" alt="1024"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>实测结论（只看图就够，不用听我说）：</b>
+    <ul>
+      <li><b>小图 test2.jpg</b>：2048 和 1024 都是 6/6，1024 的机窗/缝翼细节确实更锐，但差别不大。</li>
+      <li><b>竖长图 0.png</b>：1024 只画出上半架「基本单引擎飞机」19 个标签，下半架「超轻型飞机」整块没了 —— 272.9s 烧满 30700 token 被截断。</li>
+      <li><b>彩色图 plane.png</b>：1024 版本所有标签框都是空的，只有引线，一个字没写 —— 279.5s 烧满 token。</li>
+      <li><b>原因</b>：1024 输入让模型看到更锐利的细节，于是它画得更细、更慢；竖图和彩色图元素多，token 在画完框、还没写文字时就用完了。2048 那一次重采样反而是「降噪」，把 token 消耗压了下来。</li>
+      <li><b>所以 1024 不是普遍更优，只对小而简单的图有微弱收益，对复杂图是灾难。</b></li>
+    </ul>
+  </div>
+</div>
+
+<div id="lb"><img id="lbi" alt=""></div>
+<script>
+document.querySelectorAll('.body img').forEach(function(im){
+  im.addEventListener('click',function(){
+    document.getElementById('lbi').src=im.src;
+    document.getElementById('lb').classList.add('on');
+  });
+});
+document.getElementById('lb').addEventListener('click',function(){this.classList.remove('on');});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('lb').classList.remove('on');});
+</script>
+</body>
+</html>

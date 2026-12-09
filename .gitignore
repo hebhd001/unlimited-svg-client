@@ -1,0 +1,33 @@
+# ---- 运行期产物（不入库）----
+__pycache__/
+*.py[cod]
+*.so
+
+# 测试素材与中间产物：input 71MB、_stage 16GB（原始流/对比图/截图）
+input/
+_stage/
+history/
+logs/
+dist/
+*.tar.gz
+*.log
+
+# 模型权重、虚拟环境
+models/
+venv/
+.venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 工作空间元数据（含记忆、会话）
+.workbuddy/
+
+# 部署包（docs/_release 里的 1.0.0 基线快照是刻意入库的，不在此列）
+/docs/_release/*.tar.gz
+
+# 本机调试用的对比页：img src 指向 _stage/ 与 input/，入库等于暴露测试素材路径
+/对比-*.html
