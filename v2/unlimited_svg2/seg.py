@@ -211,7 +211,7 @@ def _cut_stats(kinds, xs, ys, mask, wimg):
     return cnt, px, cost
 
 
-def analyze(im, cell, win_ratio=WIN_RATIO):
+def analyze(im, cell, win_ratio=WIN_RATIO, block=True):
     """对整图算一遍切点与统计。
 
     返回 dict：
@@ -220,6 +220,9 @@ def analyze(im, cell, win_ratio=WIN_RATIO):
       stats         {closed, small, line, frame, ink_px, cost}
       sec           耗时
       n, kinds_num  连通域数量与分类分布
+
+    block=False 关掉"符号禁区"罚分——2.0 的对照实验就靠它：
+    只留列成本时等价于"看得见墨量、看不见符号"，正好是 1.0 与 2.0 之间的中间态。
 
     为什么先缩放再分析：连通域与洞检测的代价随像素数平方增长，
     4000px 的全尺寸要 1 秒以上，而切点在 1800px 上定完再按比例放大，
@@ -238,7 +241,10 @@ def analyze(im, cell, win_ratio=WIN_RATIO):
     mask = ink_mask(im_s)
     wimg, info = classify(mask, cell_s)
     cost_x, cost_y, _, _ = cost_axes(mask, wimg)
-    bx, by = block_profiles(info, sw, sh)
+    if block:
+        bx, by = block_profiles(info, sw, sh)
+    else:
+        bx = by = None
 
     xs_base = _plan_axis(sw, cell_s)
     ys_base = _plan_axis(sh, cell_s)
@@ -263,6 +269,14 @@ def to_orig(vals, k, n):
     return out
 
 
+# 运行时可调参数：前端面板 → POST /api/segcfg → 这里 → quiet_cuts_v2 读。
+# 单进程单任务（server 里 BUSY 串行），所以用模块级就够了，不必进请求上下文。
+#   mode  2=内容感知（2.0）  1=方格步进（1.0 行为，用于 A/B 对比）
+#   win   避让窗口（相对格宽的比例）
+#   block 符号禁区罚分（关掉后只剩"看得见墨量"，是两代之间的中间态）
+CFG = {"mode": 2, "win": WIN_RATIO, "block": True}
+
+
 # 最近一次分析的结果，供 /api/seg 查询（进程内、单图任务，够用）
 LAST = {}
 
@@ -280,8 +294,12 @@ def quiet_cuts_v2(im, cols: int, rows: int, cell: int = 0):
         return xs, ys
 
     c = max(64, int(cell or min(W // max(1, cols), H // max(1, rows))))
+    if CFG["mode"] == 1:                       # 面板选了「1.0 方格」→ 原样走旧切点
+        from unlimited_svg.tiling import quiet_cuts
+        LAST.clear()
+        return quiet_cuts(im, cols, rows, cell)
     try:
-        r = analyze(im, c)
+        r = analyze(im, c, win_ratio=CFG["win"], block=CFG["block"])
         if cols > 1:
             xs = to_orig(r["xs"], r["k"], W)
         if rows > 1:
